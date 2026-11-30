@@ -193,8 +193,8 @@ bind.insights=()=>{
 };
 
 // ---------- branding ----------
-const STD={main:'#1F1646',accent:'#D40032'};
-const BPRE=[['Standard','#1F1646','#D40032'],['Forest','#1F4E3D','#B3261E'],['Ocean','#0B3C6E','#C2410C'],['Maroon','#6B1F2E','#1F5F8B'],['Teal','#0F5257','#B42318'],['Purple','#4A1D6E','#B8336A'],['Charcoal','#2D3138','#0B6E99'],['Royal blue','#1D3A8A','#B91C1C']];
+const STD={main:'#0B3C6E',accent:'#C2410C'};   // the VLP Maths Tools' standard: Ocean
+const BPRE=[['Ocean (standard)','#0B3C6E','#C2410C'],['Navy and crimson','#1F1646','#C8002F'],['Forest','#1F4E3D','#B3261E'],['Maroon','#6B1F2E','#1F5F8B'],['Teal','#0F5257','#B42318'],['Purple','#4A1D6E','#B8336A'],['Charcoal','#2D3138','#0B6E99'],['Royal blue','#1D3A8A','#B91C1C'],['Sunset','#5B1A3A','#D9541E'],['Bush','#3D4A1F','#A8531E'],['Harbour','#123B4A','#B45309'],['Berry','#4B1238','#2F7D5B']];
 const okHex=h=>/^#[0-9a-f]{6}$/i.test(h||'');
 const lum=hex=>{const c=hex.replace('#','').match(/../g).map(x=>parseInt(x,16)/255).map(v=>v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4));return .2126*c[0]+.7152*c[1]+.0722*c[2];};
 const contrast=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};

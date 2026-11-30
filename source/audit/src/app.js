@@ -620,7 +620,7 @@ function evLine(r){
 function taxRows(list,missCore){const out=[];SUBJ.taxOrder.forEach((k,i)=>{out.push([SUBJ.taxa[k].title,list(k)]);if(i===0)out.push([SUBJ.glance.miss,missCore.join(', ')||'None']);});return out;}
 function reportHtml(){
   const c=counts(R.rows),n=R.rows.length;const date=new Date().toLocaleDateString('en-AU',{day:'numeric',month:'long',year:'numeric'});
-  const rowsH=SUBJ.strands.map(st=>{const rs=R.rows.filter(r=>r.cd.strand===st);let last='';return `<tr><td colspan="4" style="background:#E8F7F8;font-weight:700;color:#1F1646">${st}</td></tr>`+rs.map(r=>{const sub=r.cd.substrand!==last?`<tr><td colspan="4" style="font-weight:600;color:#1F1646">${esc(r.cd.substrand)}</td></tr>`:'';last=r.cd.substrand;
+  const rowsH=SUBJ.strands.map(st=>{const rs=R.rows.filter(r=>r.cd.strand===st);let last='';return `<tr><td colspan="4" style="background:#EAF3FA;font-weight:700;color:#0B3C6E">${st}</td></tr>`+rs.map(r=>{const sub=r.cd.substrand!==last?`<tr><td colspan="4" style="font-weight:600;color:#1F1646">${esc(r.cd.substrand)}</td></tr>`:'';last=r.cd.substrand;
     return (r.cd.substrand!==r.cd.strand?sub:'')+`<tr class="tr"><td><b>${r.cd.code}</b></td><td>${esc(r.cd.description)}${S.repEv!==false&&r.status!=='none'?`<div style="color:#5d5a70;font-size:10.5px">${esc(evLine(r))}</div>`:''}</td><td>${tag(r.status)}${r.overridden?'<div style="font-size:10px">teacher-set</div>':''}</td><td>${esc(S.notes[r.cd.code]||'')}</td></tr>`;}).join('');}).join('');
   const gaps=R.rows.filter(r=>r.status==='none'||r.status==='part');
   const G=SUBJ.glance;const tt=R.tax[G.key].flatMap(([,it])=>it);const missCore=SUBJ.core[band()].filter(l=>{const x=tt.find(t=>t.label===l);return !x||!x.h.segs;});
