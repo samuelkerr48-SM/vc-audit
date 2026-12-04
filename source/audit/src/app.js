@@ -348,15 +348,15 @@ function levelLabel(){if(!S.levels.length)return '';const ls=LEVELS.filter(l=>S.
 const PRESETS=()=>{const hasA=LEVELS.includes('10A');const p=LEVELS.filter(l=>lvHi(l)<=6),sec=LEVELS.filter(l=>lvLo(l)>=7);const out=[];if(p.length>1)out.push(['Whole school F–6',p]);if(sec.length>1)out.push([hasA?'Whole school 7–10A':'Whole school 7–10',sec]);out.push([(lvLo(LEVELS[0])===0?'All levels F':'All levels '+lvLo(LEVELS[0]))+'–'+(hasA?'10A':'10'),LEVELS.slice()]);return out;};
 
 // ---------- tabs ----------
-const TABS=()=>[['setup','1. Set up'],['summary','2. Summary'],['cds','Content descriptions'],['texts',SUBJ.taxTab],['insights','Insights'],['report','Report'],['help','How to use']];
+const TABS=()=>[['setup','1. Set up'],['summary','2. Summary'],['cds','Content descriptions'],['texts',SUBJ.taxTab],['insights','Insights'],['report','Report'],['skills','Skills'],['help','How to use']];
 function renderTabs(){
-  $('#tabs').innerHTML=TABS().map(([k,l])=>{const dis=k!=='setup'&&k!=='help'&&!R;const b=k==='insights'&&R&&S.levels.length>1&&insights().breaks.length?`<span class="badge">${insights().breaks.length}</span>`:k==='cds'&&R?`<span class="badge">${counts(R.rows).none}</span>`:'';
+  $('#tabs').innerHTML=TABS().map(([k,l])=>{const dis=k!=='setup'&&k!=='help'&&k!=='skills'&&!R;const b=k==='insights'&&R&&S.levels.length>1&&insights().breaks.length?`<span class="badge">${insights().breaks.length}</span>`:k==='cds'&&R?`<span class="badge">${counts(R.rows).none}</span>`:'';
     return `<button data-tab="${k}" class="${S.tab===k?'on':''}" ${dis?'disabled style="opacity:.45"':''}>${l}${b}</button>`;}).join('');
   $$('#tabs button').forEach(b=>b.onclick=()=>{if(b.disabled)return;S.tab=b.dataset.tab;render();window.scrollTo(0,0);});
 }
 function render(){
   renderTabs();
-  const v={setup:vSetup,summary:vSummary,cds:vCds,texts:vTexts,insights:vInsights,report:vReport,help:vHelp}[S.tab]||vSetup;
+  const v={setup:vSetup,summary:vSummary,cds:vCds,texts:vTexts,insights:vInsights,report:vReport,skills:vSkills,help:vHelp}[S.tab]||vSetup;
   $('#view').innerHTML=v(); bind[S.tab]&&bind[S.tab]();
 }
 const bind={};
@@ -452,7 +452,7 @@ function vSummary(){
   const gaps=R.rows.filter(r=>r.status==='none'||(isYear&&r.status==='part'));
   const byLevel=S.levels.length>2;const bySub={};gaps.forEach(r=>{const k=byLevel?LVNAME(String(r.cd.level))+' · '+r.cd.strand:r.cd.substrand;(bySub[k]=bySub[k]||[]).push(r);});
   const order=byLevel?(a,b)=>LEVELS.indexOf(String(a[1][0].cd.level))-LEVELS.indexOf(String(b[1][0].cd.level))||SUBJ.strands.indexOf(a[1][0].cd.strand)-SUBJ.strands.indexOf(b[1][0].cd.strand):(a,b)=>b[1].length-a[1].length;
-  const gapHtml=Object.entries(bySub).sort(order).map(([ss,rs])=>`<div class="gap"><div class="h">${esc(ss)} <span class="small muted">(${rs.length})</span></div>${rs.map(r=>`<div class="small" style="margin-top:4px">${S.levels.length>1&&!byLevel?`<span class="lvlh">${LVNAME(String(r.cd.level))}</span>`:''}<span class="code">${r.cd.code}</span> ${esc(r.cd.description)} ${r.status==='part'?tag('part'):''}<div class="lookfor"><b>Look for:</b> ${esc(lookFor(r))}</div>${vlpLine(r.cd)?`<div class="lookfor vlp">${esc(vlpLine(r.cd))}</div>`:''}</div>`).join('')}</div>`).join('');
+  const gapHtml=Object.entries(bySub).sort(order).map(([ss,rs])=>`<div class="gap"><div class="h">${esc(ss)} <span class="small muted">(${rs.length})</span></div>${rs.map(r=>`<div class="small" style="margin-top:4px">${S.levels.length>1&&!byLevel?`<span class="lvlh">${LVNAME(String(r.cd.level))}</span>`:''}<span class="code">${r.cd.code}</span> ${esc(r.cd.description)} ${r.status==='part'?tag('part'):''}<div class="lookfor"><b>Look for:</b> ${esc(lookFor(r))}</div>${vlpLine(r.cd)?`<div class="lookfor vlp">${esc(vlpLine(r.cd))}</div>`:''}${skOn()?`<button class="link small" data-skgo="${r.cd.code}">Skills and what it builds on ›</button>`:''}</div>`).join('')}</div>`).join('');
   // core text types
   const G=SUBJ.glance;const tt=R.tax[G.key].flatMap(([,it])=>it);const core=SUBJ.core[band()];const missCore=core.filter(l=>{const x=tt.find(t=>t.label===l);return !x||x.h.segs===0;});
   const fn=G.special?R.tax[G.special.key][0][1][G.special.idx]:null;
@@ -514,7 +514,7 @@ function levelCard(){if(S.levels.length<2)return '';const rows=byLevelRows();
    ${rows.map(x=>`<tr><td><b>${LVNAME(x.l)}</b></td><td>${bar(x.c,x.rs.length)}</td><td class="right">${x.c.cov}/${x.rs.length} <span class="small muted">(${Math.round(100*x.c.cov/(x.rs.length||1))}%)</span></td>${x.st.map(y=>`<td class="right small">${y.n?`<span class="${y.cov===y.n?'':y.cov===0?'tag s-none':''}">${y.cov}/${y.n}</span>`:'–'}</td>`).join('')}</tr>`).join('')}</table></div></div>`;}
 function elabFor(cd,strip){const el=(cd.el||[]).filter(e=>e.length>20);if(!el.length)return '';return el[0];}
 function lookFor(r){if(SUBJ.kwOnly||!r.cd.concepts.length){const e=elabFor(r.cd);const miss=(r.cd.kw||[]).filter(k=>!(r.kw||[]).some(h=>h.t===k.t&&h.v)).slice(0,4).map(k=>surf(k.t));return (e?'VCAA example: '+e+'. ':'')+(miss.length?'Key words not seen: '+miss.join(', ')+'.':'');}const pick=l=>l.filter(id=>!SUBJ.byId[id].opt).sort((x,y)=>SUBJ.byId[y].w-SUBJ.byId[x].w);let ids=pick(r.missing);if(!ids.length)ids=pick(r.cd.concepts);if(!ids.length)ids=r.cd.concepts;return ids.slice(0,2).map(id=>SUBJ.byId[id].hint).join(' ');}
-bind.summary=()=>{bindVlp();$$('[data-go]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.go;render();window.scrollTo(0,0);});};
+bind.summary=()=>{bindVlp();$$('[data-skgo]').forEach(b=>b.onclick=()=>skGo(b.dataset.skgo));$$('[data-go]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.go;render();window.scrollTo(0,0);});};
 
 // ---------- Content descriptions ----------
 let F={strand:'',status:'',q:'',open:{},lv:''};
@@ -708,7 +708,7 @@ async function packDocx(body,landscape){
   zip.file('word/_rels/document.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'+extraRel+'</Relationships>');
   zip.file('word/styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="20"/><w:lang w:val="en-AU"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="60" w:line="252" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>');
   zip.file('word/document.xml',doc);
-  return zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+  return zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6},mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
 }
 
 // ---------- Help ----------
@@ -718,6 +718,7 @@ function vHelp(){return `<div class="card help"><h2>How to use the Curriculum Au
  <li>Drag in your Word, PDF, PowerPoint or Excel files, or a whole folder of them (lesson planners, unit overviews, term plans, yearly overview spreadsheets). In Excel, every worksheet is read, one row at a time; a sheet named for a level (e.g. “Level 4”) helps the tool place the file. Add several to audit a term or a year together.</li></ol>
  <h3>How each kind of document is read</h3><ul><li><b>Plans</b> (yearly overviews, scope and sequences, curriculum area plans, unit and lesson plans): a VC2 code written where a unit is taught counts, and so do the words of the plan.</li><li><b>Curriculum area maps</b> (codes once across the top, units down the side): only the ticks or AS numbers in the grid count, never the codes listed across the top.</li><li><b>Coverage checklists</b> (every code listed once with a count or tick beside it, e.g. a COUNTIF tab): a code counts only when its count is above zero or it is ticked.</li><li>In Excel, each tab is judged on its own, so one workbook can hold a plan, a map and a checklist.</li></ul>
  <h3>Excel workbooks with several tabs</h3><ul><li>Each tab is listed under the file with a button for each. Tabs that look like drafts, old copies, instructions or a later year (for example “2027 Draft”) are left out to start with; click a tab to include or leave it out.</li></ul>
+ <h3>Skills (Mathematics)</h3><ul><li>The <b>Skills</b> tab works without an audit. Choose a level, then a strand, or search. Each content description shows:<ul><li><b>Skills to teach:</b> the learning intentions of the VLP lessons that teach it, written as skills, with the sequence and lesson.</li><li><b>Numeracy progression indicators:</b> from VCAA's Numeracy progression (Victorian Curriculum 2.0), matched to the content description by level, strand and wording. “Closest match” marks a weaker match.</li><li><b>VCAA elaborations:</b> VCAA's examples.</li><li><b>Builds on:</b> the earlier-level content descriptions it rests on, level by level back to Foundation, each with its skills, and the Numeracy progression level before. These should already be taught: when students struggle, check them first.</li><li><b>Leads to:</b> the next level's content descriptions that build on it.</li></ul></li><li>After an audit, each gap on the Summary has a <b>Skills and what it builds on</b> link, and the Skills tab can show only the audit's gaps.</li><li><b>Skills scope and sequence:</b> download a level, Foundation–Level 6, Levels 7–10A or all levels as Excel (a row per skill, with columns for when you teach it and notes) or Word, or print it.</li></ul>
  <h3>VLP lessons for gaps (Mathematics)</h3><ul><li>Under each gap the audit lists the VLP sequences and lesson numbers that teach that content description, from the VLP Maths reference of units, lessons and content descriptions (VLP Maths Tools 19.7, Foundation to Level 10A). Supplementary lessons from the VLP Maths Repository are marked.</li><li><b>Print VLP lessons for the gaps</b> (on the Summary and the Report tab) gives each gap with every lesson's title and learning intention; the Report tab also has it as a Word document.</li></ul>
  <h3>From the Map Creator</h3><ul><li>In the Curriculum Area Map Creator, <b>Audit this map</b> opens this audit with the new map and the plans it was made from already added, so the curriculum area map check runs straight away.</li></ul>
  <h3>Curriculum area maps</h3><ul><li>Upload a VCAA <b>curriculum area map</b> (the Word file) as it is. The tool reads which content descriptions each teaching and learning unit is ticked against, and the AS numbers beside them. Ticks can be Word check boxes, the ü tick in VCAA’s examples, or a typed x or Y; an AS number on its own also counts.</li><li>A school’s map kept in <b>Excel</b> (codes across the top, units down the side, a tab per level) works too. There, only a cell with an AS number counts (5, 15,16, 7-8 or 14b). A cell with “?” or anything else without a number isn’t counted; it is listed for checking.</li><li><b>Only ticks count.</b> The unit names, the content descriptions and codes listed across the top of the map, and the achievement standard sentences, are never counted as coverage. A blank template audits as nothing covered.</li><li>Upload the unit plans with the map and the <b>Curriculum area map check</b> lists content descriptions ticked on the map but not evident in the plans, and content evident in the plans but not ticked. The map’s achievement standard Y/N boxes appear beside each statement on Insights.</li><li>A map saved as a PDF can’t be read reliably (its ticks are lost), so it is left out with a message. Use the Word version.</li></ul>
@@ -753,7 +754,7 @@ function renderSubj(){
     `<select id="subjMore" class="${others.some(x=>x.key===SUBJ.key)?'on':''}" title="Other learning areas"><option value="">${others.some(x=>x.key===SUBJ.key)?'':'More learning areas…'}</option>${areas.map(a=>`<optgroup label="${esc(a)}">${others.filter(x=>x.area===a).map(x=>`<option value="${x.key}" ${SUBJ.key===x.key?'selected':''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('')}</select>`;
   const go=k=>{if(!k||k===SUBJ.key)return;
     S.subject=k;setSubject(k);S.levels=[];S.overrides={};S.notes={};S.fileLv={};F={strand:'',status:'',q:'',open:{},lv:''};TX.open=null;CMP=null;
-    analyse();if(!R&&!['setup','help'].includes(S.tab))S.tab='setup';save();renderSubj();render();
+    analyse();if(!R&&!['setup','help','skills'].includes(S.tab))S.tab='setup';save();renderSubj();render();
     toast('Switched to '+SUBJ.name+'. Choose a level'+(S.files.length?' (your files are kept)':'')+'.');};
   $$('[data-subj]').forEach(b=>b.onclick=()=>go(b.dataset.subj));$('#subjMore').onchange=e=>go(e.target.value);
 }
@@ -761,7 +762,7 @@ function renderSubj(){
 function boot(){
   load();setSubject(S.subject);S.levels=(S.levels||[]).filter(l=>LEVELS.includes(l));applyBrand();$('#setBtn').onclick=openSettings;
   renderSubj();
-  analyse(); if(!R&&!['setup','help'].includes(S.tab))S.tab='setup';
+  analyse(); if(!R&&!['setup','help','skills'].includes(S.tab))S.tab='setup';
   render();
   if(location.hash==='#from-map-creator')fromMapCreator();
 }
