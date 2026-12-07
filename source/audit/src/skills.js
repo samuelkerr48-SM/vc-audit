@@ -8,7 +8,7 @@
 //  - Builds on: the earlier-level content descriptions it rests on (MATHS_PREV), level by level back to Foundation,
 //    each with its own skills, so a team can see what should already have been taught and check it when students struggle;
 //  - Leads to: the next level's content descriptions that build on it.
-const SK={level:null,strand:'',q:'',open:{},gapsOnly:false,scope:'level',view:'cards',wg:''};
+const SK={level:null,strand:'',q:'',open:{},gapsOnly:false,scope:'level',view:'cards',wg:'',pg:''};
 const skOn=()=>SUBJ&&((SUBJ.key==='maths'&&typeof VLP_REF!=='undefined'&&typeof MATHS_PREV!=='undefined')||(SUBJ.key==='english'&&typeof EN_REF!=='undefined'&&typeof ENGLISH_PREV!=='undefined'));
 // what each subject draws on
 function SKC(){return SUBJ.key==='english'?{prev:ENGLISH_PREV,weak:typeof ENGLISH_PREV_WEAK!=='undefined'?ENGLISH_PREV_WEAK:{},prog:typeof LIT_PROG!=='undefined'?LIT_PROG:null,progName:'Literacy progression',
@@ -94,11 +94,12 @@ function vSkills(){
     <div class="skbar"><div class="chips">${['',...strands].map(s=>`<button class="chip sm ${s===SK.strand?'on':''}" data-skst="${esc(s)}">${s?esc(s):'All strands'}</button>`).join('')}</div>
       <input id="skQ" type="search" placeholder="Search skills or content descriptions" value="${esc(SK.q)}">
       ${R?`<label class="small"><input type="checkbox" id="skGaps" ${SK.gapsOnly?'checked':''}> Only the audit's gaps</label>`:''}
+      ${pgOn()?`<button class="btn sm ${SK.view==='prog'?'':'ghost'}" id="skPg" title="VCAA's ${esc(SKC().progName)}: sub-elements by level, with the content descriptions that teach each indicator">${SK.view==='prog'?'Back to the skills':esc(SKC().progName)}</button>`:''}
       ${wgOn()?`<button class="btn sm ${SK.view==='genres'?'':'ghost'}" id="skWg" title="Which writing genres the VLP sequences teach, by level and term">${SK.view==='genres'?'Back to the skills':'Writing genres'}</button>`:''}</div>
     <div class="skdl small"><b>Skills scope and sequence:</b> <select id="skScope">${[['level',LVNAME(SK.level)],['f6','Foundation–Level 6'],['710',SKC().sec],['all',SKC().all]].map(([k,l])=>`<option value="${k}" ${SK.scope===k?'selected':''}>${esc(l)}</option>`).join('')}</select>
       <button class="btn sm" id="skXlsx">Excel</button> <button class="btn sm" id="skDocx">Word</button> <button class="btn sm ghost" id="skPrint">Print</button></div>
   </div>
-  ${wgOn()&&SK.view==='genres'?vGenres():list.length?list.map(skCard).join(''):'<div class="card"><p class="muted">No content descriptions match.</p></div>'}`;
+  ${pgOn()&&SK.view==='prog'?vProg():wgOn()&&SK.view==='genres'?vGenres():list.length?list.map(skCard).join(''):'<div class="card"><p class="muted">No content descriptions match.</p></div>'}`;
 }
 function skCard(cd){const code=cd.code,open=SK.open[code]!==false;const st=skStatus(code);
   const sk=skillsFor(code),ch=chainFor(code),lt=leadsTo(code),np=numFor(code);
@@ -108,7 +109,7 @@ function skCard(cd){const code=cd.code,open=SK.open[code]!==false;const st=skSta
   const wgl=wgWriting(cd)?wgAt(String(cd.level)):[];
   const wgh=wgl.length?`<h4>Writing genres at this level (VLP)</h4><div class="small wgchips">${wgl.map(x=>`<button class="chip sm" data-wg="${x.gi}:${cd.level}" title="Show the sequences">${esc(x.name)} <span class="muted">${x.terms}${x.lit?'†':''}</span></button>`).join(' ')}</div>`:'';
   const el=(cd.el||[]).length?`<h4>VCAA elaborations (examples)</h4><ul class="small skel">${cd.el.map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`:'';
-  const num=np.length?`<h4>${SKC().progName} indicators</h4><ul class="small sknum">${np.map(n=>`<li>${esc(numStrip(n.t))}${/\(e\.g\./.test(n.t)?`<div class="skref">${esc(n.t.match(/\(e\.g\.[^)]*\)/)[0])}</div>`:''}<div class="skref">${esc(n.sub)} ${esc(n.p)} · ${esc(n.h)} · ${esc(n.curr)}${n.weak?' · closest match':''}</div></li>`).join('')}</ul>`:'';
+  const num=np.length?`<h4>${SKC().progName} indicators</h4><ul class="small sknum">${np.map(n=>`<li>${esc(numStrip(n.t))}${/\(e\.g\./.test(n.t)?`<div class="skref">${esc(n.t.match(/\(e\.g\.[^)]*\)/)[0])}</div>`:''}<div class="skref"><button class="link" data-pg="${n.si}:${n.li}" title="Open this level of the progression">${esc(n.sub)} ${esc(n.p)}</button> · ${esc(n.h)} · ${esc(n.curr)}${n.weak?' · closest match':''}</div></li>`).join('')}</ul>`:'';
   const nb=numBefore(code);
   const numPre=nb.length?`<h4>${SKC().progName}: the level before</h4>${nb.map(x=>`<div class="small skp"><b>${esc(x.sub)} ${esc(x.p)}</b> <span class="muted">(${esc(x.curr)})</span><ul>${x.g.flatMap(g=>g.i.map(i=>`<li>${esc(numStrip(i))}</li>`)).slice(0,4).join('')}</ul></div>`).join('')}`:'';
   const pre=ch.length?ch.map((g,k)=>`<div class="skpre ${k?'far':''}"><div class="sklv">${esc(LVNAME(g.lv))}</div>${g.codes.map(c=>{const p=SUBJ.cdBy[c];const ps=skillsFor(c).main;
@@ -137,6 +138,7 @@ bind.skills=()=>{
   if($('#skXlsx'))$('#skXlsx').onclick=run(buildSkillsXlsx,'.xlsx');
   if($('#skDocx'))$('#skDocx').onclick=run(buildSkillsDocx,'.docx');
   if($('#skPrint'))$('#skPrint').onclick=()=>{$('#printArea').innerHTML=skillsHtml();window.print();};
+  pgBind();
 };
 function skGo(code){const cd=SUBJ.cdBy[code];if(!cd)return;SK.view='cards';SK.level=String(cd.level);SK.strand='';SK.q='';SK.gapsOnly=false;SK.open[code]=true;S.tab='skills';render();
   const el=document.getElementById('sk-'+code);if(el){el.scrollIntoView({block:'start'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1600);}}
